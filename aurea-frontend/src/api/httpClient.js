@@ -46,6 +46,9 @@ export async function httpRequest(path, { method = "GET", body } = {}) {
     if (response.status === 403 && !data?.detail && !data?.mensaje) {
       throw new ApiError("No tenés permiso para realizar esta acción (403).", 403, data);
     }
+    if (response.status === 401 && !data?.detail && !data?.mensaje) {
+      throw new ApiError("Tu sesión venció. Iniciá sesión de nuevo: tu bolsa se conserva.", 401, data);
+    }
     throw new ApiError(data?.detail || data?.mensaje || data?.message || `Error ${response.status}`, response.status, data);
   }
   return data;

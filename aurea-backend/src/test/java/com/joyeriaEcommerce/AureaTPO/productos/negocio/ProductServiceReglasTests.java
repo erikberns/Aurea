@@ -57,6 +57,11 @@ class ProductServiceReglasTests {
     void preciosYStockInvalidosSeRechazanAntesDeBuscar() {
         long id = nuevo(3).id();
         assertThatThrownBy(() -> productos.updatePrice(id, -5.0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> productos.updatePrice(id, 0.0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> productos.updatePrice(id, 2_836_740_842_259.869)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> productos.updatePrice(id, 10.123)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(productos.updatePrice(id, 100_000_000.0).price()).isEqualTo(100_000_000.0);
+        assertThat(productos.updatePrice(id, 1999.99).price()).isEqualTo(1999.99);
         assertThatThrownBy(() -> productos.updateStock(id, -1)).isInstanceOf(IllegalArgumentException.class);
         assertThat(productos.updatePrice(id, 2500.0).price()).isEqualTo(2500.0);
         assertThat(productos.updateStock(id, 9).stock()).isEqualTo(9);

@@ -79,7 +79,7 @@ public class ServicioDeUsuarios implements IUsuarios {
     public void cambiarContrasena(Long usuarioId, DatosCambioContrasena datos) {
         Usuario usuario = buscarUsuario(usuarioId);
         if (!passwordEncoder.matches(datos.contrasenaActual(), usuario.getPassword())) {
-            throw new CredencialesInvalidasException();
+            throw new UsuarioExceptions.ContrasenaActualIncorrectaException();
         }
         usuario.cambiarContrasena(passwordEncoder.encode(datos.contrasenaNueva()));
     }

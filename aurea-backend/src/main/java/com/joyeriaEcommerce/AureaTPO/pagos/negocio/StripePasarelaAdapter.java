@@ -1,6 +1,8 @@
 package com.joyeriaEcommerce.AureaTPO.pagos.negocio;
 
 import com.joyeriaEcommerce.AureaTPO.infraestructura.resiliencia.CircuitBreaker;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -28,7 +30,10 @@ import java.util.stream.Collectors;
 @ConditionalOnProperty(name = "app.pagos.proveedor", havingValue = "stripe")
 public class StripePasarelaAdapter implements IPasarelaPago {
     /** Tras 3 llamadas seguidas sin respuesta (o con 5xx), deja de llamar a Stripe durante 30 s. */
+    private static final Logger log = LoggerFactory.getLogger(StripePasarelaAdapter.class);
     static final int FALLOS_PARA_ABRIR = 3;
+    public static final String MENSAJE_BLOQUEO = "El sistema antifraude de Stripe bloqueó el pago antes de enviarlo al "
+            + "emisor de la tarjeta. Probá con otra tarjeta.";
     static final Duration ESPERA_CIRCUITO_ABIERTO = Duration.ofSeconds(30);
 
     private final CircuitBreaker circuito = new CircuitBreaker("stripe", FALLOS_PARA_ABRIR, ESPERA_CIRCUITO_ABIERTO);
@@ -87,8 +92,15 @@ public class StripePasarelaAdapter implements IPasarelaPago {
         Map<String, Object> error = mapa(respuesta.cuerpo().get("error"));
         if (respuesta.status() == 402 && "card_error".equals(texto(error, "type"))) {
             String referencia = texto(mapa(error.get("payment_intent")), "id");
+            String cargo = texto(error, "charge");
+            // generic_decline lo usan tanto el emisor como el antifraude de Stripe: el cargo dice cuál fue.
+            boolean bloqueadoPorStripe = "generic_decline".equals(texto(error, "decline_code"))
+                    && "blocked".equals(tipoDeResultado(cargo));
+            log.warn("[PAGOS] Stripe rechazó la orden {}: code={}, decline_code={}, cargo={}, bloqueado={}", ordenId,
+                    texto(error, "code"), texto(error, "decline_code"), cargo, bloqueadoPorStripe);
             return new ResultadoPasarelaDTO(false, referencia, texto(error, "code"),
-                    mensajeRechazo(texto(error, "code"), texto(error, "decline_code")));
+                    bloqueadoPorStripe ? MENSAJE_BLOQUEO
+                            : mensajeRechazo(texto(error, "code"), texto(error, "decline_code")));
         }
         throw new PasarelaNoDisponibleException(
                 "La pasarela de pago respondió " + respuesta.status() + ": " + texto(error, "message"), null);
@@ -111,6 +123,27 @@ public class StripePasarelaAdapter implements IPasarelaPago {
         if (r.status() != 200) {
             throw new PasarelaNoDisponibleException("Stripe no anuló la retención: "
                     + texto(mapa(r.cuerpo().get("error")), "message"), null);
+        }
+    }
+
+    /** outcome.type del cargo ("blocked", "issuer_declined"...); null si no se puede consultar. */
+    private String tipoDeResultado(String cargo) {
+        if (cargo == null || !cargo.matches("[A-Za-z0-9_]{1,255}")) return null;
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(base + "/v1/charges/" + cargo))
+                    .timeout(timeout)
+                    .header("Authorization", "Bearer " + claveSecreta)
+                    .GET()
+                    .build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) return null;
+            Map<String, Object> datos = mapa(json.readValue(response.body(), Map.class));
+            return texto(mapa(datos.get("outcome")), "type");
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (IOException | RuntimeException ex) {
+            return null; // Solo afecta el texto del mensaje: el rechazo ya está decidido.
         }
     }
 
@@ -189,7 +222,13 @@ public class StripePasarelaAdapter implements IPasarelaPago {
         if ("expired_card".equals(codigo)) return "La tarjeta está vencida.";
         if ("incorrect_cvc".equals(codigo)) return "El código de seguridad es incorrecto.";
         if ("lost_card".equals(motivo) || "stolen_card".equals(motivo)) return "La tarjeta fue denunciada.";
-        return "La tarjeta fue rechazada por el emisor.";
+        if ("fraud".equals(codigo) || "fraudulent".equals(motivo)) {
+            return "El sistema antifraude de Stripe bloqueó el pago.";
+        }
+        if ("generic_decline".equals(motivo) || ("card_declined".equals(codigo) && motivo == null)) {
+            return "La tarjeta fue rechazada por el emisor.";
+        }
+        return "La tarjeta fue rechazada (código de Stripe: " + (motivo != null ? motivo : codigo) + ").";
     }
 
     private static Map<String, Object> mapa(Object valor) {

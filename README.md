@@ -98,6 +98,36 @@ En el formulario de productos del panel (`/admin/productos`), el administrador c
 
 El modelo queda detrás de un gateway con timeout de 8 s (Gemini gratuito respondió en 1,8 a 4,4 s en las pruebas), circuit breaker, límite de 10 solicitudes por minuto y trazas sin datos personales (`GET /api/ia/trazas`). Si la IA falla o su respuesta no pasa las validaciones, se devuelve una plantilla para completar a mano. Diseño en [ADR-009](docs/adr/ADR-009-gateway-ia-descripciones.md); ficha, política de datos, riesgos OWASP y plan de apagado en [docs/ia](docs/ia); eval set en [aurea-backend/evals](aurea-backend/evals/README.md).
 
+## Declaración de uso de inteligencia artificial (G8)
+
+El grupo usó herramientas de IA generativa como asistentes durante el desarrollo. Las decisiones de diseño, la revisión del código y la responsabilidad sobre lo entregado son del grupo. Todo lo que propuso la IA se leyó, se probó y, cuando hizo falta, se corrigió antes de integrarlo.
+
+### Herramientas
+
+| Herramienta | Proveedor | Versión | Para qué |
+|---|---|---|---|
+| ChatGPT / GPT | OpenAI | la disponible en cada momento | consultas, borradores de código y de pruebas |
+| Codex | OpenAI | Astra-6 Light | ejecución de builds, pruebas y verificaciones en la máquina local |
+| Claude | Anthropic | la disponible en cada momento | diseño de pruebas, CI/CD, análisis de fallas y borradores de documentación |
+| Gemini | Google | gemini-3.1-flash-lite | **no se usó para desarrollar**: es el modelo que usa el producto en el asistente de descripciones |
+
+### En qué se usó
+
+1. **Pruebas unitarias e integración:** armado de casos de prueba (reglas de negocio, State, seguridad HTTP, contrato OpenAPI y WSDL), cobertura de ramas y pruebas de mutación con PIT.
+2. **Funcionalidad de IA del producto:** implementación del asistente de descripciones (integración con Gemini, manejo de errores y límites).
+3. **CI/CD:** armado del pipeline de GitHub Actions (7 jobs) y de la carpeta `pruebas/` (k6, Newman, Playwright, Lighthouse, ZAP, Trivy, Schemathesis, gitleaks).
+4. **Otras áreas con asistencia:** configuración de Docker, resiliencia (rate limiting, circuit breaker, outbox), endurecimiento de seguridad (cabeceras, CSP/HSTS, validaciones) y borradores de documentación.
+
+### Cómo se controló lo generado
+
+- Ningún cambio se integró sin que pasara el pipeline completo (7 de 7 jobs).
+- La IA se equivocó varias veces y lo detectaron las pruebas, no la IA. Ejemplos: un helper de CSRF que funcionaba en Windows y rompía 18 tests en Linux por el orden de ejecución; un header que desbordaba en tablet; un fault SOAP que el proveedor no podía construir dentro del `.jar`. Cada caso quedó registrado y se corrigió.
+- No se compartieron secretos (`.env`, claves de API) con ninguna herramienta.
+
+### Límites
+
+La IA no reemplazó el entendimiento del sistema: cada integrante tiene que poder explicar la parte que defiende. Lo generado se trató como el aporte de un compañero más, sujeto a revisión.
+
 ## Ejecución en modo desarrollo
 
 Para trabajar sobre el código sin contenedores para backend y frontend.

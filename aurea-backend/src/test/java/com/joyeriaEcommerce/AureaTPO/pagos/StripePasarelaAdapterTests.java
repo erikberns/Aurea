@@ -44,6 +44,12 @@ class StripePasarelaAdapterTests {
                 json = "{\"error\":{\"type\":\"card_error\",\"code\":\"card_declined\","
                         + "\"decline_code\":\"insufficient_funds\",\"message\":\"Your card has insufficient funds.\","
                         + "\"payment_intent\":{\"id\":\"pi_rechazado\",\"status\":\"requires_payment_method\"}}}";
+            } else if (cuerpo.contains("pm_card_bloqueada") || cuerpo.contains("pm_card_chargeDeclined&")) {
+                status = 402;
+                String cargo = cuerpo.contains("pm_card_bloqueada") ? "ch_bloqueado" : "ch_emisor";
+                json = "{\"error\":{\"type\":\"card_error\",\"code\":\"card_declined\","
+                        + "\"decline_code\":\"generic_decline\",\"charge\":\"" + cargo + "\",\"message\":\"Your card was declined.\","
+                        + "\"payment_intent\":{\"id\":\"pi_bloqueado\",\"status\":\"requires_payment_method\"}}}";
             } else if (cuerpo.contains("pm_card_pasarela_caida")) {
                 status = 503;
                 json = "{\"error\":{\"type\":\"api_error\",\"message\":\"Service unavailable\"}}";
@@ -56,6 +62,14 @@ class StripePasarelaAdapterTests {
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
             intercambio.getResponseHeaders().add("Content-Type", "application/json");
             intercambio.sendResponseHeaders(status, bytes.length);
+            intercambio.getResponseBody().write(bytes);
+            intercambio.close();
+        });
+        servidor.createContext("/v1/charges", intercambio -> {
+            String tipo = intercambio.getRequestURI().getPath().endsWith("ch_bloqueado") ? "blocked" : "issuer_declined";
+            byte[] bytes = ("{\"id\":\"ch\",\"outcome\":{\"type\":\"" + tipo + "\"}}").getBytes(StandardCharsets.UTF_8);
+            intercambio.getResponseHeaders().add("Content-Type", "application/json");
+            intercambio.sendResponseHeaders(200, bytes.length);
             intercambio.getResponseBody().write(bytes);
             intercambio.close();
         });
@@ -101,6 +115,23 @@ class StripePasarelaAdapterTests {
         assertThat(resultado.aprobado()).isFalse();
         assertThat(resultado.referencia()).isEqualTo("pi_rechazado");
         assertThat(resultado.detalle()).isEqualTo("Fondos insuficientes en la tarjeta.");
+    }
+
+    @Test
+    void unBloqueoDelAntifraudeDeStripeNoSeInformaComoRechazoDelEmisor() {
+        ResultadoPasarelaDTO resultado = adapter().autorizar("clave-bloqueo", 1000, "ars", "pm_card_bloqueada", 11L);
+
+        assertThat(resultado.aprobado()).isFalse();
+        assertThat(resultado.referencia()).isEqualTo("pi_bloqueado");
+        assertThat(resultado.detalle()).isEqualTo(StripePasarelaAdapter.MENSAJE_BLOQUEO);
+    }
+
+    @Test
+    void unRechazoGenericoDelEmisorSeInformaComoTal() {
+        ResultadoPasarelaDTO resultado = adapter().autorizar("clave-emisor", 1000, "ars", "pm_card_chargeDeclined", 12L);
+
+        assertThat(resultado.aprobado()).isFalse();
+        assertThat(resultado.detalle()).isEqualTo("La tarjeta fue rechazada por el emisor.");
     }
 
     @Test

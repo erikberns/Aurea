@@ -5,6 +5,7 @@ import com.joyeriaEcommerce.AureaTPO.infraestructura.ia.LimiteIAExcedidoExceptio
 import com.joyeriaEcommerce.AureaTPO.pagos.negocio.PagoRechazadoException;
 import com.joyeriaEcommerce.AureaTPO.pagos.negocio.PasarelaNoDisponibleException;
 import com.joyeriaEcommerce.AureaTPO.reposiciones.negocio.ProveedorNoDisponibleException;
+import com.joyeriaEcommerce.AureaTPO.usuarios.negocio.UsuarioExceptions;
 import com.joyeriaEcommerce.AureaTPO.usuarios.negocio.UsuarioExceptions.CredencialesInvalidasException;
 import com.joyeriaEcommerce.AureaTPO.usuarios.negocio.UsuarioExceptions.DemasiadosIntentosException;
 import com.joyeriaEcommerce.AureaTPO.usuarios.negocio.UsuarioExceptions.EmailYaRegistradoException;
@@ -63,6 +64,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(UsuarioNoEncontradoException.class)
     ResponseEntity<ProblemDetail> usuarioNoEncontrado(UsuarioNoEncontradoException ex, HttpServletRequest request) {
         return problem(HttpStatus.NOT_FOUND, "usuario-no-encontrado", "Usuario no encontrado", ex.getMessage(), request, Map.of());
+    }
+
+    @ExceptionHandler(UsuarioExceptions.ContrasenaActualIncorrectaException.class)
+    ResponseEntity<ProblemDetail> contrasenaActualIncorrecta(UsuarioExceptions.ContrasenaActualIncorrectaException ex,
+                                                            HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, "contrasena-actual-incorrecta", "Contraseña actual incorrecta",
+                ex.getMessage(), request, Map.of());
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)

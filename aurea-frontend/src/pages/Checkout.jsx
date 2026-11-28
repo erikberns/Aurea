@@ -132,8 +132,10 @@ export default function Checkout() {
                 <span>${fmt.format(totalCompra)}</span>
               </div>
               <PrimaryButton
-                disabled={!estaAutenticado || loading || cargando}
+                disabled={loading || cargando}
                 onClick={() => {
+                  // Sin sesión (o con la sesión vencida) el botón lleva al login, que vuelve al checkout.
+                  if (!estaAutenticado) { navigate("/login", { state: { from: { pathname: "/checkout" } } }); return; }
                   if (!shippingAddress.trim()) { setAddressError(true); return; }
                   setAddressError(false);
                   setErrorPago("");

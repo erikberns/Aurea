@@ -35,6 +35,14 @@ public final class UsuarioExceptions {
         }
     }
 
+    /** La contraseña actual no coincide al cambiarla: el usuario sí está autenticado, así que no es un 401. */
+    public static class ContrasenaActualIncorrectaException extends RuntimeException {
+
+        public ContrasenaActualIncorrectaException() {
+            super("La contraseña actual es incorrecta");
+        }
+    }
+
     public static class CredencialesInvalidasException extends RuntimeException {
 
         public CredencialesInvalidasException() {

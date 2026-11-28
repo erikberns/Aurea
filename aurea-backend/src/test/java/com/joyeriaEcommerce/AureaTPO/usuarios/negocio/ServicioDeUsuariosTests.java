@@ -79,6 +79,6 @@ class ServicioDeUsuariosTests {
         assertThatThrownBy(() -> usuarios.cambiarContrasena(
                 registrado.id(),
                 new DatosCambioContrasena("NoEsLaClave", "NuevaClave123")))
-                .isInstanceOf(CredencialesInvalidasException.class);
+                .isInstanceOf(UsuarioExceptions.ContrasenaActualIncorrectaException.class);
     }
 }

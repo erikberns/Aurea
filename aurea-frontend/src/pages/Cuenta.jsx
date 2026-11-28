@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { usuariosService } from "../services/usuariosService";
 import { FormField, TextInput, PrimaryButton, SecondaryButton, Banner } from "../components/ui";
 import AureaLoader from "../components/AureaLoader";
+import { fecha } from "../utils/admin";
 
 
 function TabPerfil({ usuario, onPerfilActualizado }) {
@@ -144,7 +145,7 @@ function TabPedidos() {
           <div>
             <p className="font-title-md text-title-md text-on-surface">Orden #{p.id}</p>
             <p className="font-body-sm text-body-sm text-on-surface-variant">
-              {new Date(p.orderDate).toLocaleDateString("es-AR")} · {p.items?.length || 0} producto{p.items?.length !== 1 ? "s" : ""}
+              {fecha(p.orderDate)} · {p.items?.length || 0} producto{p.items?.length !== 1 ? "s" : ""}
             </p>
           </div>
           <div className="text-right">

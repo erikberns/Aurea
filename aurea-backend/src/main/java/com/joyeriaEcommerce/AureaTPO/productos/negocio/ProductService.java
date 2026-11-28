@@ -169,7 +169,13 @@ public class ProductService implements IProductos {
                 product.getVersion());
     }
 
-    private void validarPrecio(Double p){if(p==null||!Double.isFinite(p)||p<0) throw new IllegalArgumentException("Precio invalido");}
+    /** Precio de venta en pesos: mayor a cero, con tope razonable y como máximo dos decimales (centavos). */
+    static final double PRECIO_MAXIMO = 100_000_000.0;
+    private void validarPrecio(Double p){
+        if(p==null||!Double.isFinite(p)||p<=0||p>PRECIO_MAXIMO
+                ||java.math.BigDecimal.valueOf(p).stripTrailingZeros().scale()>2)
+            throw new IllegalArgumentException("Precio inválido: debe ser mayor a $0, hasta $100.000.000 y con dos decimales como máximo");
+    }
     private void validarStock(Integer s){if(s==null||s<0) throw new IllegalArgumentException("Stock invalido");}
     @jakarta.annotation.PreDestroy
     public void destruir(){System.out.println("[CICLO DE VIDA] ProductService stateless destruido");}

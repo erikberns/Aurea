@@ -8,8 +8,10 @@ import java.util.Arrays;
  * (PaymentMethod) lo generaría Stripe Elements en el navegador.
  */
 public enum MetodoPagoPrueba {
-    VISA_APROBADA("pm_card_visa", "Visa de prueba · aprobada", true),
-    MASTERCARD_APROBADA("pm_card_mastercard", "Mastercard de prueba · aprobada", true),
+    // Visa de prueba emitida en Argentina, acorde al cobro en pesos. Stripe recomienda no reutilizar siempre
+    // la misma tarjeta de prueba: su historial se arrastra entre pruebas y puede terminar bloqueada.
+    VISA_APROBADA("pm_card_ar", "Visa de prueba (Argentina) · aprobada", true),
+    MASTERCARD_APROBADA("pm_card_mastercard_debit", "Mastercard débito de prueba · aprobada", true),
     RECHAZADA("pm_card_chargeDeclined", "Tarjeta rechazada por el emisor", false),
     FONDOS_INSUFICIENTES("pm_card_chargeDeclinedInsufficientFunds", "Tarjeta sin fondos suficientes", false);
 
