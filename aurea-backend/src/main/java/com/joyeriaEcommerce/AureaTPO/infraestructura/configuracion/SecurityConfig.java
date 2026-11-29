@@ -14,6 +14,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -22,6 +23,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+        static final String SESION_VENCIDA = "Tu sesión venció. Iniciá sesión de nuevo: tu bolsa se conserva.";
+        static final String SIN_PERMISO = "No tenés permiso para realizar esta acción.";
 
         private final AuthenticationProvider authenticationProvider;
         private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -69,8 +73,19 @@ public class SecurityConfig {
                                                                 "/api/carrito/items/*")
                                                 .permitAll()
                                                 .anyRequest().authenticated())
+                                // 401 y 403 en formato Problem Details (RFC 9457), igual que el resto de los errores.
                                 .exceptionHandling(errors -> errors
-                                                .authenticationEntryPoint((req, res, ex) -> res.sendError(401)))
+                                                .authenticationEntryPoint((req, res, ex) -> ProblemaHttp.escribir(req, res, 401,
+                                                                "no-autenticado", "No autenticado", SESION_VENCIDA))
+                                                .accessDeniedHandler((req, res, ex) -> {
+                                                        if (ex instanceof CsrfException) {
+                                                                ProblemaHttp.escribir(req, res, 403, "csrf-invalido", "Token CSRF inválido",
+                                                                                "Falta el token CSRF o no es válido: recargá la página e intentá de nuevo.");
+                                                        } else {
+                                                                ProblemaHttp.escribir(req, res, 403, "acceso-denegado", "Acceso denegado",
+                                                                                SIN_PERMISO);
+                                                        }
+                                                }))
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                                 .authenticationProvider(authenticationProvider)

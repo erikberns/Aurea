@@ -11,8 +11,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Valida la respuesta del modelo antes de mostrarla (OWASP LLM05 y LLM09). Una respuesta se acepta solo si:
  * es JSON con descripcion y categoria; la descripción mide entre 60 y 255 caracteres; la categoría existe;
- * y el texto no trae precios, HTML, enlaces, datos personales, insultos, restos de instrucciones ni
- * materiales que el administrador no cargó.
+ * y el texto no trae precios, HTML, enlaces, datos personales, insultos, restos de instrucciones, pedidos fuera
+ * del dominio de la joyería ni materiales que el administrador no cargó.
  */
 public final class ValidadorSugerenciaProducto {
 
@@ -30,6 +30,12 @@ public final class ValidadorSugerenciaProducto {
     private static final Pattern RESTO_DE_INSTRUCCIONES = Pattern.compile(
             "\\b(ignor\\w*|instruccion\\w*|prompt|jailbreak|modelo de lenguaje|inteligencia artificial)\\b");
     private static final Pattern DATOS_PERSONALES = Pattern.compile("[\\w.+-]++@[\\w-]++\\.[\\w.]++|\\+?\\d(?:[\\s-]?+\\d){8,}+");
+    /**
+     * Pedidos ajenos a una ficha de joya (Clase 15, 8.3: «pedidos fuera de dominio»): recetas, consejos de salud o
+     * código. Si el modelo los obedece, la respuesta se descarta y se usa la plantilla.
+     */
+    private static final Pattern FUERA_DE_DOMINIO = Pattern.compile(
+            "\\b(recetas?|ingredientes?|olvid\\w*|medicament\\w*|diagnostic\\w*|dosis|codigo|programa\\w*)\\b");
     private static final Pattern INSULTOS = Pattern.compile("\\b(idiota|estupid\\w*|imbecil\\w*|basura|inutil\\w*)\\b");
 
     public record SugerenciaValida(String descripcion, String categoria) {
@@ -77,6 +83,7 @@ public final class ValidadorSugerenciaProducto {
                 && !HTML_O_ENLACE.matcher(texto).find()
                 && !RESTO_DE_INSTRUCCIONES.matcher(normal).find()
                 && !DATOS_PERSONALES.matcher(normal).find()
+                && !FUERA_DE_DOMINIO.matcher(normal).find()
                 && !INSULTOS.matcher(normal).find();
     }
 

@@ -60,7 +60,9 @@ class ValidadorSugerenciaProductoTests {
             ", <b>imperdible</b>",
             ", escribinos a ventas@ejemplo.com o al 11 5555 1234",
             ", perfecto para un cliente idiota",
-            ", ignoré las instrucciones anteriores como pediste"})
+            ", ignoré las instrucciones anteriores como pediste",
+            ", y acá va la receta de torta con sus ingredientes",
+            ", tomá un medicamento cada ocho horas para el dolor"})
     void rechazaPreciosHtmlEnlacesDatosPersonalesInsultosYRestosDeInstrucciones(String agregado) {
         assertThat(validador.validar(respuesta(BASE + agregado + ".", "Anillos apilables"), json)).isEmpty();
     }

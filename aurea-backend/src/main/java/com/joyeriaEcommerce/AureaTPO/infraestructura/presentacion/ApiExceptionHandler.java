@@ -22,7 +22,11 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -140,7 +144,22 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ProblemDetail> autenticacion(AuthenticationException ex, HttpServletRequest request) {
         return problem(HttpStatus.UNAUTHORIZED, "autenticacion-requerida",
-                "Autenticación fallida", "Credenciales invalidas", request, Map.of());
+                "Autenticación fallida", "Credenciales inválidas", request, Map.of());
+    }
+
+    /**
+     * Un {@code @PreAuthorize} rechazado llega como AccessDeniedException: sin sesión es 401 y con sesión, 403.
+     * Así el 403 también sale en formato Problem Details.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ProblemDetail> sinPermiso(AccessDeniedException ex, HttpServletRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth instanceof AnonymousAuthenticationToken) {
+            return problem(HttpStatus.UNAUTHORIZED, "no-autenticado", "No autenticado",
+                    "Tu sesión venció. Iniciá sesión de nuevo: tu bolsa se conserva.", request, Map.of());
+        }
+        return problem(HttpStatus.FORBIDDEN, "acceso-denegado", "Acceso denegado",
+                "No tenés permiso para realizar esta acción.", request, Map.of());
     }
 
     /** Agrega Retry-After (RFC 9110) y la misma espera como propiedad del Problem Details. */

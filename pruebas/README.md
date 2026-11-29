@@ -13,7 +13,7 @@ Todos los resultados quedan en `pruebas/resultados/` (no se versiona).
 | Accesibilidad | 90 o más | Lighthouse | `npm run lighthouse` | sí |
 | Contrato REST contra OpenAPI | sin 5xx, respuestas según el contrato | Schemathesis | `sh contrato/schemathesis.sh` | sí |
 | Contrato SOAP contra el WSDL | operaciones y campos que usa el adaptador | script Node | `npm run contrato-wsdl` | sí |
-| Escaneo de seguridad dinámico | 0 alertas High | OWASP ZAP | `sh zap/zap.sh` | baseline |
+| Escaneo de seguridad dinámico | 0 alertas High | OWASP ZAP | `sh zap/zap.sh` | baseline (el activo autenticado, a mano) |
 | Dependencias e imágenes | 0 CVE CRITICAL | Trivy | `sh trivy.sh` | dependencias |
 
 ## Preparación (una vez)
@@ -53,6 +53,8 @@ llegan al sistema por `host.docker.internal`:
 RED=bridge OBJETIVO=http://host.docker.internal:5173 sh pruebas/zap/zap.sh               # baseline
 RED=bridge OBJETIVO=http://host.docker.internal:5173 MODO=completo sh pruebas/zap/zap.sh # activo
 RED=bridge API=http://host.docker.internal:8080 MODO=api sh pruebas/zap/zap.sh           # API por OpenAPI
+# Activo autenticado: con ADMIN_EMAIL y ADMIN_PASSWORD cargados, los modos completo y api inician sesión como
+# administrador y ZAP manda el JWT en cada pedido. Genera datos: usar una base descartable (docker compose down -v).
 RED=bridge API_URL=http://host.docker.internal:8080 ADMIN_PASSWORD=... sh pruebas/contrato/schemathesis.sh
 sh pruebas/trivy.sh
 ```

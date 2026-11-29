@@ -49,12 +49,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Optional<String> usernameOpt = jwtService.validateAndExtractUsername(token);
             if (usernameOpt.isEmpty()) {
                 SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token JWT inválido, expirado o revocado");
+                ProblemaHttp.escribir(request, response, HttpServletResponse.SC_UNAUTHORIZED, "token-invalido",
+                        "Sesión no válida", SecurityConfig.SESION_VENCIDA);
                 return;
             }
             if (!autenticarEnContexto(usernameOpt.get(), request)) {
                 SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Usuario del token no encontrado");
+                ProblemaHttp.escribir(request, response, HttpServletResponse.SC_UNAUTHORIZED, "token-invalido",
+                        "Sesión no válida", SecurityConfig.SESION_VENCIDA);
                 return;
             }
             filterChain.doFilter(request, response);

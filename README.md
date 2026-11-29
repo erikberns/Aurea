@@ -108,7 +108,7 @@ El grupo usó herramientas de IA generativa como asistentes durante el desarroll
 |---|---|---|---|
 | ChatGPT / GPT | OpenAI | la disponible en cada momento | consultas, borradores de código y de pruebas |
 | Codex | OpenAI | Astra-6 Light | ejecución de builds, pruebas y verificaciones en la máquina local |
-| Claude | Anthropic | la disponible en cada momento | diseño de pruebas, CI/CD, análisis de fallas y borradores de documentación |
+| Claude | Anthropic | Claude Opus 5.5 (claude.ai) | diseño de pruebas, CI/CD, análisis de fallas, borradores de documentación y pruebas manuales de punta a punta |
 | Stitch | Google | la disponible en cada momento | diseño del frontend |
 | Gemini | Google | gemini-3.1-flash-lite | no se usó para desarrollar: es el modelo que usa el producto en el asistente de descripciones |
 
@@ -117,12 +117,13 @@ El grupo usó herramientas de IA generativa como asistentes durante el desarroll
 - **Diseño del frontend:** el diseño se hizo con Stitch y después se integró al proyecto con React 19, Vite y Tailwind.
 - **Pruebas unitarias e integración:** armado de casos de prueba (reglas de negocio, State, seguridad HTTP, contrato OpenAPI y WSDL), cobertura de ramas y pruebas de mutación con PIT.
 - **Funcionalidad de IA del producto:** implementación del asistente de descripciones (integración con Gemini, manejo de errores y límites).
-- **CI/CD:** armado del pipeline de GitHub Actions (7 jobs) y de la carpeta `pruebas/` (k6, Newman, Playwright, Lighthouse, ZAP, Trivy, Schemathesis, gitleaks).
+- **CI/CD:** armado del pipeline de GitHub Actions (8 jobs) y de la carpeta `pruebas/` (k6, Newman, Playwright, Lighthouse, ZAP, Trivy, Schemathesis, gitleaks).
+- **Pruebas manuales de punta a punta (28 y 29/11):** un asistente de IA recorrió la tienda desde el navegador como cliente y como administrador; cada hallazgo lo verificó un integrante y quedó registrado como defecto.
 - **Otras áreas con asistencia:** configuración de Docker, resiliencia (rate limiting, circuit breaker, outbox), endurecimiento de seguridad (cabeceras, CSP/HSTS, validaciones) y borradores de documentación.
 
 ### Cómo se controló lo generado
 
-- Ningún cambio se integró sin que pasara el pipeline completo (7 de 7 jobs).
+- Ningún cambio se integró sin que pasara el pipeline completo (todos los jobs en verde).
 - La IA se equivocó varias veces y lo detectaron las pruebas, no la IA. Ejemplos: un helper de CSRF que funcionaba en Windows y rompía 18 tests en Linux por el orden de ejecución; un header que desbordaba en tablet; un fault SOAP que el proveedor no podía construir dentro del .jar. Cada caso quedó registrado y se corrigió.
 - No se compartieron secretos (`.env`, claves de API) con ninguna herramienta.
 

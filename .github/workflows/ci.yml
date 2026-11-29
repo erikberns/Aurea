@@ -188,6 +188,74 @@ jobs:
       - name: Compilar bundle de producción
         run: npm run build
 
+  integracion-real:
+    name: Integración real (PostgreSQL y RabbitMQ en contenedores)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Eje B: repositorios y consumidores contra una base y un broker reales, no contra H2 ni mocks.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: aurea_integration
+          POSTGRES_USER: aurea_test
+          POSTGRES_PASSWORD: aurea_test
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U aurea_test -d aurea_integration"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4-management
+        env:
+          RABBITMQ_DEFAULT_USER: aurea_test
+          RABBITMQ_DEFAULT_PASS: aurea_test
+        ports:
+          - 5673:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Compilar y levantar el proveedor SOAP
+        working-directory: proveedor-soap
+        run: |
+          mvn -B -q package -DskipTests
+          jar=$(ls target/proveedor-soap-*.jar | grep -v original | head -n 1)
+          nohup java -Duser.timezone=UTC -jar "$jar" \
+            --proveedor.endpoint=http://127.0.0.1:18091/soap/proveedor \
+            --spring.datasource.url=jdbc:h2:mem:proveedor-integracion > proveedor.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs "http://127.0.0.1:18091/soap/proveedor?wsdl" > /dev/null; then echo "Proveedor listo."; exit 0; fi
+            sleep 1
+          done
+          echo "El proveedor no respondió a tiempo."; cat proveedor.log; exit 1
+
+      - name: Pruebas de integración real (IntegracionRealTests)
+        working-directory: aurea-backend
+        run: >
+          sh ./mvnw -B test -Dtest=IntegracionRealTests -Daurea.integration=true
+          -Duser.timezone=UTC -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Subir reportes de la integración real
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integracion-real-reportes
+          path: |
+            aurea-backend/target/surefire-reports/
+            proveedor-soap/proveedor.log
+          if-no-files-found: ignore
+
   sistema-completo:
     name: Sistema completo (docker compose, G1) y pruebas sobre el sistema
     runs-on: ubuntu-latest

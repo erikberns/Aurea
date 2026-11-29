@@ -25,7 +25,7 @@ public final class UsuarioExceptions {
         private final long segundosParaReintentar;
 
         public DemasiadosIntentosException(long segundosParaReintentar) {
-            super("Demasiados intentos fallidos de inicio de sesión. Espere " + segundosParaReintentar
+            super("Demasiados intentos fallidos de inicio de sesión. Esperá " + segundosParaReintentar
                     + " segundos antes de volver a intentar.");
             this.segundosParaReintentar = segundosParaReintentar;
         }
