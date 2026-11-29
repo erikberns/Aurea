@@ -138,6 +138,10 @@ class SugerenciaProductoServiceTests {
         assertThatThrownBy(() -> servicio(new ModeloSimuladoAdapter(json), true)
                 .sugerirDescripcion(new DatosSugerenciaDTO("  ", "plata", ""), "admin"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> servicio(new ModeloSimuladoAdapter(json), true)
+                .sugerirDescripcion(null, "admin"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("obligatorio");
 
         AtomicReference<SolicitudModelo> enviada = new AtomicReference<>();
         servicio(s -> {
