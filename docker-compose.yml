@@ -72,9 +72,9 @@ services:
       # Asistente de IA: con IA_API_KEY usa Gemini; sin ella, el modelo simulado.
       IA_PROVEEDOR: ${IA_PROVEEDOR:-auto}
       IA_API_KEY: ${IA_API_KEY:-}
-      IA_MODELO: ${IA_MODELO:-gemini-3.8-flash}
+      IA_MODELO: ${IA_MODELO:-gemini-3.1-flash-lite}
       IA_HABILITADA: ${IA_HABILITADA:-true}
-      IA_NIVEL_RAZONAMIENTO: ${IA_NIVEL_RAZONAMIENTO:-low}
+      IA_NIVEL_RAZONAMIENTO: ${IA_NIVEL_RAZONAMIENTO:-minimal}
       IA_TIMEOUT_MS: ${IA_TIMEOUT_MS:-8000}
     ports:
       - "8080:8080"     # API REST: http://localhost:8080/api
