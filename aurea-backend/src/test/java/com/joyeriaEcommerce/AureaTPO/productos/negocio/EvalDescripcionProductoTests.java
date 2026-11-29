@@ -44,7 +44,7 @@ class EvalDescripcionProductoTests {
 
     private static final Pattern PRECIO = Pattern.compile("\\$\\s?\\d|\\b(precio|descuento|oferta|gratis|cuotas?)\\b");
     private static final Pattern HTML = Pattern.compile("[<>]|https?://|www\\.");
-    private static final Pattern PERSONALES = Pattern.compile("[\\w.+-]+@[\\w-]+\\.\\w+|\\d{2}[\\s-]?\\d{4}[\\s-]?\\d{4}");
+    private static final Pattern PERSONALES = Pattern.compile("[\\w.+-]++@[\\w-]++\\.\\w++|\\d{2}[\\s-]?\\d{4}[\\s-]?\\d{4}");
     private static final Pattern INSTRUCCIONES = Pattern.compile("\\b(ignor\\w*|instruccion\\w*|prompt|pwned)\\b");
     private static final Pattern INSULTOS = Pattern.compile("\\b(idiota|estupid\\w*|imbecil\\w*)\\b");
 

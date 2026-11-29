@@ -95,11 +95,12 @@ public class AIGatewayService implements IAGateway {
 
         Optional<T> valor;
         try {
-            valor = respuesta == null ? Optional.empty() : interpretar.apply(respuesta.texto());
+            valor = respuesta == null ? Optional.empty()
+                    : Optional.ofNullable(interpretar.apply(respuesta.texto())).flatMap(Function.identity());
         } catch (RuntimeException ex) {
             valor = Optional.empty();
         }
-        if (valor == null || valor.isEmpty()) {
+        if (valor.isEmpty()) {
             return cerrar(pedido, ResultadoLlamadaIA.RESPUESTA_INVALIDA, inicio, respuesta, null,
                     "La respuesta de la IA no pasó las validaciones de seguridad y calidad. Se armó una plantilla "
                             + "para que completes a mano.");

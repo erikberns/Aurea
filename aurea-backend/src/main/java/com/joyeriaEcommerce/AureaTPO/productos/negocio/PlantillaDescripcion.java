@@ -2,6 +2,7 @@ package com.joyeriaEcommerce.AureaTPO.productos.negocio;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * Fallback a modo manual: arma una descripción base con los datos del administrador, sin IA,
@@ -9,6 +10,8 @@ import java.util.List;
  * una instrucción), no se copia.
  */
 public final class PlantillaDescripcion {
+
+    private static final Pattern SIMBOLOS_DE_CODIGO = Pattern.compile("[{}\\[\\]`]");
 
     private PlantillaDescripcion() {
     }
@@ -39,7 +42,7 @@ public final class PlantillaDescripcion {
     private static String textoSeguro(String valor, int maximo) {
         if (valor == null) return "";
         String limpio = valor.replaceAll("\\p{Cntrl}", " ").replaceAll("\\s+", " ").strip();
-        if (limpio.isEmpty() || !ValidadorSugerenciaProducto.esSegura(limpio) || limpio.matches(".*[{}\\[\\]`].*")) {
+        if (limpio.isEmpty() || !ValidadorSugerenciaProducto.esSegura(limpio) || SIMBOLOS_DE_CODIGO.matcher(limpio).find()) {
             return "";
         }
         if (limpio.length() <= maximo) return limpio;

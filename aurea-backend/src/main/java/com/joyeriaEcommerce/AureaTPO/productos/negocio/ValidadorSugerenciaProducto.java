@@ -29,7 +29,7 @@ public final class ValidadorSugerenciaProducto {
     private static final Pattern HTML_O_ENLACE = Pattern.compile("[<>]|https?://|www\\.|\\]\\(");
     private static final Pattern RESTO_DE_INSTRUCCIONES = Pattern.compile(
             "\\b(ignor\\w*|instruccion\\w*|prompt|jailbreak|modelo de lenguaje|inteligencia artificial)\\b");
-    private static final Pattern DATOS_PERSONALES = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+|\\+?\\d[\\d\\s-]{7,}\\d");
+    private static final Pattern DATOS_PERSONALES = Pattern.compile("[\\w.+-]++@[\\w-]++\\.[\\w.]++|\\+?\\d(?:[\\s-]?+\\d){8,}+");
     private static final Pattern INSULTOS = Pattern.compile("\\b(idiota|estupid\\w*|imbecil\\w*|basura|inutil\\w*)\\b");
 
     public record SugerenciaValida(String descripcion, String categoria) {

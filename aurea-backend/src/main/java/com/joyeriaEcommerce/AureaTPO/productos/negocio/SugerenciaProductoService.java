@@ -55,7 +55,8 @@ public class SugerenciaProductoService implements ISugerenciasProducto {
 
     @Override
     public SugerenciaProductoDTO sugerirDescripcion(DatosSugerenciaDTO datos, String usuario) {
-        String nombre = limpiar(datos == null ? null : datos.nombre(), MAX_NOMBRE);
+        if (datos == null) throw new IllegalArgumentException("El nombre de la pieza es obligatorio");
+        String nombre = limpiar(datos.nombre(), MAX_NOMBRE);
         if (nombre.isBlank()) throw new IllegalArgumentException("El nombre de la pieza es obligatorio");
         String material = limpiar(datos.material(), MAX_MATERIAL);
         String detalles = limpiar(datos.detalles(), MAX_DETALLES);

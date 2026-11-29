@@ -17,6 +17,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -166,6 +167,26 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 
     private record Registro(String bodyHash, boolean enProgreso, int status, String contentType,
                             byte[] responseBody, Instant expiraEn) {
+        // responseBody es un arreglo: equals, hashCode y toString comparan su contenido, no la referencia.
+        @Override
+        public boolean equals(Object otro) {
+            return otro instanceof Registro r && enProgreso == r.enProgreso && status == r.status
+                    && java.util.Objects.equals(bodyHash, r.bodyHash) && java.util.Objects.equals(contentType, r.contentType)
+                    && Arrays.equals(responseBody, r.responseBody) && java.util.Objects.equals(expiraEn, r.expiraEn);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * java.util.Objects.hash(bodyHash, enProgreso, status, contentType, expiraEn)
+                    + Arrays.hashCode(responseBody);
+        }
+
+        @Override
+        public String toString() {
+            return "Registro[bodyHash=" + bodyHash + ", enProgreso=" + enProgreso + ", status=" + status
+                    + ", contentType=" + contentType + ", bytes=" + (responseBody == null ? 0 : responseBody.length) + ", expiraEn=" + expiraEn + "]";
+        }
+
         static Registro enCurso(String bodyHash) {
             return new Registro(bodyHash, true, 0, null, new byte[0], Instant.now().plus(TTL));
         }
